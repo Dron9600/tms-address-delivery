@@ -1,0 +1,36 @@
+name: tms
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tms
+      POSTGRES_USER: tms
+      POSTGRES_PASSWORD: tms
+    ports:
+      # Доступ только с этого компьютера, нужен для запуска приложения из IntelliJ IDEA
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tms -d tms"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/tms
+      DB_USER: tms
+      DB_PASSWORD: tms
+      # Тестовые пользователи и заявки. Для настоящей работы уберите профиль
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

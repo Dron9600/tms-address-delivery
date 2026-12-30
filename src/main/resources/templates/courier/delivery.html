@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Вручение', ~{::main})}">
+<body>
+<main class="phone" th:with="inTransit=${order.status.name() == 'IN_TRANSIT'}">
+    <a th:href="@{/courier}">← Мои доставки</a>
+    <div class="head">
+        <h1 th:text="${order.number}"></h1>
+        <span th:replace="~{parts :: status(${order.status})}"></span>
+    </div>
+    <section class="panel stack">
+        <div>
+            <div class="big" th:text="${order.address}"></div>
+            <div th:text="${order.recipientName}"></div>
+            <div class="muted" th:text="|${order.cargo}, мест: ${order.places}|"></div>
+            <div class="muted" th:if="${order.comment}" th:text="${order.comment}"></div>
+        </div>
+        <div class="row even">
+            <a class="button" th:href="|tel:${order.recipientPhone}|">Позвонить</a>
+            <a class="button" target="_blank" rel="noopener noreferrer" th:href="${@fmt.mapUrl(order.address)}">На карте</a>
+        </div>
+    </section>
+
+    <p class="empty" th:unless="${inTransit}">Вручение доступно, когда заявка в пути.</p>
+
+    <th:block th:if="${inTransit}">
+        <form class="panel stack" method="post" th:unless="${order.codeLocked}"
+              th:action="@{/courier/orders/{id}/code(id=${order.id})}">
+            <input type="hidden" name="version" th:value="${order.version}">
+            <label>Код от получателя
+                <input class="code-input" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                       autocomplete="off" title="Четыре цифры" required>
+            </label>
+            <small class="error" th:if="${order.codeErrors > 0}"
+                   th:text="|Неверных вводов: ${order.codeErrors} из 5. После пятого ввод блокируется.|"></small>
+            <button class="primary large">Вручить по коду</button>
+        </form>
+        <p class="flash bad" th:if="${order.codeLocked}">Ввод кода заблокирован после пяти ошибок. Подтвердите вручение фото.</p>
+
+        <details class="panel" th:open="${order.codeLocked}">
+            <summary>Нет кода: вручить с фото</summary>
+            <form class="stack" method="post" enctype="multipart/form-data"
+                  th:action="@{/courier/orders/{id}/photo(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <label>Кому передано
+                    <input name="acceptedBy" maxlength="150" required>
+                </label>
+                <label>Фото
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment"
+                           data-shrink required>
+                </label>
+                <button class="primary large">Вручить без кода</button>
+            </form>
+        </details>
+
+        <details class="panel">
+            <summary>Вручить не удалось</summary>
+            <form class="stack" method="post" th:action="@{/courier/orders/{id}/fail(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <fieldset>
+                    <legend>Причина</legend>
+                    <label class="check" th:each="reason : ${reasons}">
+                        <input type="radio" name="reason" th:value="${reason.name()}" required>
+                        <span th:text="${reason.title}"></span>
+                    </label>
+                </fieldset>
+                <label>Комментарий (обязателен для «Другое»)
+                    <textarea name="comment" rows="2" maxlength="500"></textarea>
+                </label>
+                <button class="danger large">Записать невручение</button>
+            </form>
+        </details>
+        <script th:src="@{/js/photo.js}" defer></script>
+    </th:block>
+</main>
+</body>
+</html>

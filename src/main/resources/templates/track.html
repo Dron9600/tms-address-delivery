@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title th:text="|Доставка ${tracking.number()}|">Доставка</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="wrap">
+    <main class="narrow">
+        <h1>Ваша доставка</h1>
+        <section class="panel">
+            <dl>
+                <dt>Номер</dt>
+                <dd th:text="${tracking.number()}"></dd>
+                <dt>Статус</dt>
+                <dd><span th:replace="~{parts :: status(${tracking.status()})}"></span></dd>
+                <dt>Дата</dt>
+                <dd th:text="${@fmt.date(tracking.date())}"></dd>
+                <dt>Интервал</dt>
+                <dd th:text="${tracking.slot().title}"></dd>
+            </dl>
+        </section>
+        <p class="muted">Чтобы получить отправление, назовите курьеру код из четырёх цифр. Код вам передаёт отправитель.</p>
+    </main>
+</div>
+</body>
+</html>

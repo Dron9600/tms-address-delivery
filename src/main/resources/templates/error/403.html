@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Нет доступа', ~{::main})}">
+<body>
+<main class="narrow">
+    <h1>Действие не выполнено</h1>
+    <p>У вашей роли нет доступа, страница устарела или файл больше 15 МБ. Вернитесь на рабочий экран и повторите.</p>
+    <p><a th:href="@{/}">На рабочий экран</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · TMS'">TMS</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="top" th:if="${me != null}">
+    <a class="brand" th:href="@{/}">TMS</a>
+    <nav>
+        <a th:if="${me.role().name() == 'CLIENT'}" th:href="@{/client/orders}">Мои заявки</a>
+        <a th:if="${me.role().name() == 'DISPATCHER'}" th:href="@{/dispatcher}">Доска</a>
+        <a th:if="${me.role().name() == 'COURIER'}" th:href="@{/courier}">Мои доставки</a>
+        <a th:if="${me.role().name() == 'ADMIN'}" th:href="@{/admin/users}">Пользователи</a>
+        <a th:if="${me.role().name() == 'ADMIN' or me.role().name() == 'DISPATCHER'}" th:href="@{/report}">Отчёт</a>
+    </nav>
+    <form class="who" th:action="@{/logout}" method="post">
+        <span class="who-name" th:text="${me.name()}">Имя</span>
+        <button class="link">Выйти</button>
+    </form>
+</header>
+<div class="wrap">
+    <p class="flash ok" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p class="flash bad" role="alert" th:if="${problem}" th:text="${problem}"></p>
+    <main th:replace="${content}"></main>
+</div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Мои заявки', ~{::main})}">
+<body>
+<main>
+    <div class="head">
+        <h1>Мои заявки</h1>
+        <a class="button primary" th:href="@{/client/orders/new}">Новая заявка</a>
+    </div>
+    <form class="filters" method="get" th:action="@{/client/orders}">
+        <label>Номер заявки
+            <input type="search" name="q" th:value="${q}" placeholder="TMS-000001">
+        </label>
+        <button>Найти</button>
+    </form>
+    <p class="empty" th:if="${orders.empty}"
+       th:text="${q.isBlank()} ? 'Заявок пока нет. Создайте первую.' : 'По этому номеру ничего не найдено.'"></p>
+    <div class="table" th:unless="${orders.empty}">
+        <table>
+            <thead>
+            <tr><th>Номер</th><th>Статус</th><th>Доставка</th><th>Получатель</th><th>Адрес</th><th>Вручена</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="order : ${orders}">
+                <td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="${order.number}"></a></td>
+                <td><span th:replace="~{parts :: status(${order.status})}"></span></td>
+                <td><span th:text="${@fmt.date(order.deliveryDate)}"></span> <span class="nowrap" th:text="${order.timeSlot.title}"></span></td>
+                <td th:text="${order.recipientName}"></td>
+                <td th:text="${order.address}"></td>
+                <td th:text="${@fmt.dateTime(order.deliveredAt)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="pages" th:if="${orders.totalPages > 1}">
+        <a th:if="${orders.hasPrevious()}" th:href="@{/client/orders(q=${q},page=${orders.number - 1})}">← Новее</a>
+        <span th:text="|${orders.number + 1} из ${orders.totalPages}|"></span>
+        <a th:if="${orders.hasNext()}" th:href="@{/client/orders(q=${q},page=${orders.number + 1})}">Старше →</a>
+    </nav>
+</main>
+</body>
+</html>

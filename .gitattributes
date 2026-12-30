@@ -1,0 +1,3 @@
+* text=auto
+# Flyway сверяет контрольные суммы миграций
+*.sql text eol=lf

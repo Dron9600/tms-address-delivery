@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Пользователи', ~{::main})}">
+<body>
+<main>
+    <h1>Пользователи</h1>
+    <div class="columns wide-left">
+        <div class="table">
+            <table>
+                <thead>
+                <tr><th>Имя</th><th>Логин</th><th>Телефон</th><th>Роль</th><th>Доступ</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="user : ${users}" th:with="own=${user.id == me.id()}">
+                    <td th:text="${user.name}"></td>
+                    <td th:text="${user.login}"></td>
+                    <td class="nowrap" th:text="${user.phone}"></td>
+                    <td>
+                        <span th:if="${own}" th:text="${user.role.title}"></span>
+                        <form class="inline" method="post" th:unless="${own}" th:action="@{/admin/users/{id}/role(id=${user.id})}">
+                            <select name="role" aria-label="Роль">
+                                <option th:each="role : ${roles}" th:value="${role.name()}" th:text="${role.title}"
+                                        th:selected="${role == user.role}"></option>
+                            </select>
+                            <button>Сменить</button>
+                        </form>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${user.active} ? 's-delivered' : 'late'"
+                              th:text="${user.active} ? 'Активен' : 'Заблокирован'"></span>
+                        <form class="inline" method="post" th:unless="${own}" th:action="@{/admin/users/{id}/active(id=${user.id})}">
+                            <input type="hidden" name="active" th:value="${!user.active}">
+                            <button th:text="${user.active} ? 'Заблокировать' : 'Разблокировать'"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form class="panel stack" method="post" th:action="@{/admin/users}" th:object="${form}">
+            <h2>Новый пользователь</h2>
+            <label>Имя
+                <input th:field="*{name}" maxlength="150" required>
+                <small class="error" th:errors="*{name}"></small>
+            </label>
+            <label>Логин
+                <input th:field="*{login}" maxlength="50" autocomplete="off" autocapitalize="none" required>
+                <small class="error" th:errors="*{login}"></small>
+            </label>
+            <label>Пароль
+                <input th:field="*{password}" type="password" autocomplete="new-password" required>
+                <small class="error" th:errors="*{password}"></small>
+            </label>
+            <label>Телефон
+                <input th:field="*{phone}" type="tel" placeholder="+7 701 123 45 67">
+                <small class="error" th:errors="*{phone}"></small>
+            </label>
+            <label>Роль
+                <select th:field="*{role}" required>
+                    <option value="">Выберите…</option>
+                    <option th:each="role : ${roles}" th:value="${role.name()}" th:text="${role.title}"></option>
+                </select>
+                <small class="error" th:errors="*{role}"></small>
+            </label>
+            <button class="primary">Создать</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

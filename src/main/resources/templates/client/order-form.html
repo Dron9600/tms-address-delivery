@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Новая заявка', ~{::main})}">
+<body>
+<main class="medium">
+    <h1>Новая заявка</h1>
+    <form class="panel stack" th:action="@{/client/orders}" method="post" th:object="${form}">
+        <h2>Получатель</h2>
+        <label>Имя
+            <input th:field="*{recipientName}" maxlength="150" required>
+            <small class="error" th:errors="*{recipientName}"></small>
+        </label>
+        <label>Телефон
+            <input th:field="*{recipientPhone}" type="tel" placeholder="+7 701 123 45 67" required>
+            <small class="error" th:errors="*{recipientPhone}"></small>
+        </label>
+        <label>Адрес
+            <input th:field="*{address}" maxlength="300" placeholder="Улица, дом, квартира" required>
+            <small class="error" th:errors="*{address}"></small>
+        </label>
+        <label>Комментарий для курьера
+            <textarea th:field="*{comment}" maxlength="500" rows="2"></textarea>
+            <small class="error" th:errors="*{comment}"></small>
+        </label>
+        <h2>Груз</h2>
+        <label>Описание
+            <input th:field="*{cargo}" maxlength="300" required>
+            <small class="error" th:errors="*{cargo}"></small>
+        </label>
+        <div class="row">
+            <label>Число мест
+                <input th:field="*{places}" type="number" min="1" max="1000" required>
+                <small class="error" th:errors="*{places}"></small>
+            </label>
+            <label>Вес, кг
+                <input th:field="*{weightKg}" type="number" min="0.01" max="99999" step="0.01">
+                <small class="error" th:errors="*{weightKg}"></small>
+            </label>
+        </div>
+        <h2>Когда доставить</h2>
+        <div class="row">
+            <label>Дата
+                <input th:field="*{deliveryDate}" type="date" th:min="${today}" required>
+                <small class="error" th:errors="*{deliveryDate}"></small>
+            </label>
+            <label>Интервал
+                <select th:field="*{timeSlot}" required>
+                    <option value="">Выберите…</option>
+                    <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.title}"></option>
+                </select>
+                <small class="error" th:errors="*{timeSlot}"></small>
+            </label>
+        </div>
+        <button class="primary">Создать заявку</button>
+    </form>
+</main>
+</body>
+</html>

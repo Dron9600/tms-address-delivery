@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Мои доставки', ~{::main})}">
+<body>
+<main class="phone">
+    <h1>Мои доставки</h1>
+    <p class="muted" th:text="|Сегодня, ${@fmt.date(today)}|"></p>
+    <p class="empty" th:if="${groups.isEmpty()}">На сегодня заявок нет.</p>
+    <section th:each="group : ${groups}">
+        <h2 th:text="${group.key}"></h2>
+        <article class="panel stack" th:each="order : ${group.value}" th:with="state=${order.status.name()}">
+            <div class="head">
+                <strong th:text="${order.number}"></strong>
+                <div>
+                    <span th:replace="~{parts :: status(${order.status})}"></span>
+                    <span class="badge late" th:if="${@orderClock.overdue(order)}">Просрочена</span>
+                </div>
+            </div>
+            <div>
+                <div class="big" th:text="${order.address}"></div>
+                <div th:text="${order.recipientName}"></div>
+                <div class="muted" th:text="|${order.cargo}, мест: ${order.places}|"></div>
+                <div class="muted" th:if="${order.comment}" th:text="${order.comment}"></div>
+            </div>
+            <div class="row even">
+                <a class="button" th:href="|tel:${order.recipientPhone}|">Позвонить</a>
+                <a class="button" target="_blank" rel="noopener noreferrer" th:href="${@fmt.mapUrl(order.address)}">На карте</a>
+            </div>
+            <form method="post" th:if="${state == 'ASSIGNED'}" th:action="@{/courier/orders/{id}/pick-up(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <button class="primary large">Забрана</button>
+            </form>
+            <form method="post" th:if="${state == 'PICKED_UP'}" th:action="@{/courier/orders/{id}/start(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <button class="primary large">В пути</button>
+            </form>
+            <a class="button primary large" th:if="${state == 'IN_TRANSIT'}" th:href="@{/courier/orders/{id}(id=${order.id})}">Вручить</a>
+        </article>
+    </section>
+</main>
+</body>
+</html>

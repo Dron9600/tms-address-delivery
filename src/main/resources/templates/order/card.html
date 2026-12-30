@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(${order.number}, ~{::main})}">
+<body>
+<main th:with="dispatcher=${me.role().name() == 'DISPATCHER'}, state=${order.status.name()}">
+    <div class="head">
+        <h1 th:text="${order.number}"></h1>
+        <div>
+            <span th:replace="~{parts :: status(${order.status})}"></span>
+            <span class="badge late" th:if="${@orderClock.overdue(order)}">Просрочена</span>
+            <span class="badge warn" th:if="${order.deliveredWithoutCode}">Вручено без кода</span>
+        </div>
+    </div>
+
+    <section class="panel accent" th:if="${deliveryCode != null}">
+        <h2>Передайте получателю</h2>
+        <div class="row">
+            <div>
+                <span class="muted">Код вручения</span>
+                <strong class="code" th:text="${deliveryCode}"></strong>
+            </div>
+            <label class="grow">Ссылка для отслеживания
+                <input readonly th:value="${trackingUrl}">
+            </label>
+        </div>
+    </section>
+
+    <div class="columns">
+        <section class="panel">
+            <h2>Данные</h2>
+            <dl>
+                <dt>Доставка</dt>
+                <dd th:text="|${@fmt.date(order.deliveryDate)}, ${order.timeSlot.title}|"></dd>
+                <dt>Получатель</dt>
+                <dd th:text="${order.recipientName}"></dd>
+                <dt>Телефон</dt>
+                <dd><a th:href="|tel:${order.recipientPhone}|" th:text="${order.recipientPhone}"></a></dd>
+                <dt>Адрес</dt>
+                <dd th:text="${order.address}"></dd>
+                <dt th:if="${order.comment}">Комментарий</dt>
+                <dd th:if="${order.comment}" th:text="${order.comment}"></dd>
+                <dt>Груз</dt>
+                <dd th:text="${order.cargo}"></dd>
+                <dt>Мест</dt>
+                <dd th:text="${order.places}"></dd>
+                <dt th:if="${order.weightKg}">Вес</dt>
+                <dd th:if="${order.weightKg}" th:text="|${order.weightKg} кг|"></dd>
+                <dt th:if="${dispatcher}">Клиент</dt>
+                <dd th:if="${dispatcher}" th:text="${order.client.name}"></dd>
+                <dt th:if="${order.courier}">Курьер</dt>
+                <dd th:if="${order.courier}">
+                    <span th:text="${order.courier.name}"></span>
+                    <span class="badge late" th:if="${dispatcher and !order.courier.active}">Заблокирован</span>
+                </dd>
+                <dt th:if="${order.deliveredAt}">Вручена</dt>
+                <dd th:if="${order.deliveredAt}" th:text="${@fmt.dateTime(order.deliveredAt)}"></dd>
+            </dl>
+        </section>
+
+        <section class="panel stack" th:if="${canCancel or (dispatcher and !order.status.finished)}">
+            <h2>Действия</h2>
+
+            <form class="stack" method="post" th:if="${dispatcher and (state == 'NEW' or state == 'ASSIGNED')}"
+                  th:action="@{/dispatcher/orders/{id}/assign(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <label><span th:text="${state == 'NEW'} ? 'Назначить курьера' : 'Сменить курьера'"></span>
+                    <select th:replace="~{parts :: courier(${couriers}, ${load}, ${order.deliveryDate}, ${order.courier})}"></select>
+                </label>
+                <small class="muted">В скобках число незавершённых заявок на дату доставки.</small>
+                <button class="primary" th:text="${state == 'NEW'} ? 'Назначить' : 'Сменить'"></button>
+            </form>
+
+            <form method="post" th:if="${dispatcher and state == 'ASSIGNED'}"
+                  th:action="@{/dispatcher/orders/{id}/unassign(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <button>Снять курьера</button>
+            </form>
+
+            <form class="stack" method="post" th:if="${dispatcher and state == 'NOT_DELIVERED' and order.attemptsLeft}"
+                  th:action="@{/dispatcher/orders/{id}/reschedule(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <strong th:text="|Попытка ${order.failedAttempts + 1} из 3|"></strong>
+                <label>Новая дата
+                    <input type="date" name="date" th:min="${today}" required>
+                </label>
+                <label>Интервал
+                    <select name="slot" required>
+                        <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.title}"
+                                th:selected="${slot == order.timeSlot}"></option>
+                    </select>
+                </label>
+                <label>Курьер
+                    <select name="courierId" required>
+                        <option value="">Курьер…</option>
+                        <option th:each="courier : ${couriers}" th:value="${courier.id}" th:text="${courier.name}"></option>
+                    </select>
+                </label>
+                <button class="primary">Назначить повторно</button>
+            </form>
+
+            <p class="muted" th:if="${dispatcher and state == 'NOT_DELIVERED' and !order.attemptsLeft}">
+                Все три попытки использованы, доступен только возврат.</p>
+
+            <form class="stack" method="post" th:if="${dispatcher and state == 'NOT_DELIVERED'}"
+                  th:action="@{/dispatcher/orders/{id}/return(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <label>Комментарий к возврату
+                    <input name="comment" maxlength="500">
+                </label>
+                <button class="danger">Оформить возврат</button>
+            </form>
+
+            <p class="muted" th:if="${dispatcher and (state == 'PICKED_UP' or state == 'IN_TRANSIT')}">
+                Отправление у курьера. Следующий статус поставит он.</p>
+
+            <form class="stack" method="post" th:if="${canCancel}" th:action="@{/orders/{id}/cancel(id=${order.id})}">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <label>Причина отмены
+                    <input name="reason" maxlength="500" required>
+                </label>
+                <button class="danger">Отменить заявку</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="panel" th:unless="${#lists.isEmpty(attempts)}">
+        <h2>Попытки вручения</h2>
+        <ol class="events">
+            <li th:each="attempt : ${attempts}">
+                <strong th:text="${attempt.delivered()} ? 'Вручена' : ${attempt.reason().title}"></strong>
+                <span class="muted" th:text="|${@fmt.dateTime(attempt.finishedAt())}, ${attempt.courierName()}|"></span>
+                <div class="muted" th:text="|План: ${@fmt.date(attempt.plannedDate())}, ${attempt.plannedSlot().title}|"></div>
+                <div th:if="${attempt.comment()}" th:text="${attempt.comment()}"></div>
+                <div th:if="${attempt.acceptedBy()}" th:text="|Принял: ${attempt.acceptedBy()}|"></div>
+                <a th:if="${attempt.photoType()}" target="_blank"
+                   th:href="@{/orders/{id}/attempts/{no}/photo(id=${order.id},no=${attempt.attemptNo()})}">
+                    <img class="photo" alt="Фото вручения"
+                         th:src="@{/orders/{id}/attempts/{no}/photo(id=${order.id},no=${attempt.attemptNo()})}">
+                </a>
+            </li>
+        </ol>
+    </section>
+
+    <section class="panel">
+        <h2>История</h2>
+        <ol class="events">
+            <li th:each="entry : ${history}">
+                <strong th:text="${entry.toStatus.title}"></strong>
+                <span class="muted" th:text="|${@fmt.dateTime(entry.changedAt)}, ${entry.changedBy.name}|"></span>
+                <div th:if="${entry.comment}" th:text="${entry.comment}"></div>
+            </li>
+        </ol>
+    </section>
+</main>
+</body>
+</html>

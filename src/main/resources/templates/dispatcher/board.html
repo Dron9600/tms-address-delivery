@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Доска диспетчера', ~{::main})}">
+<body>
+<main>
+    <h1>Доска диспетчера</h1>
+    <div class="counters">
+        <a th:href="@{/dispatcher(status='NEW')}"><strong th:text="${newCount}"></strong> без курьера</a>
+        <a th:classappend="${overdueCount > 0} ? 'alarm'" th:href="@{/dispatcher(overdue=true)}"><strong th:text="${overdueCount}"></strong> просрочено</a>
+        <a th:href="@{/dispatcher(status='NOT_DELIVERED')}"><strong th:text="${failedCount}"></strong> ждут решения</a>
+    </div>
+
+    <form class="filters" method="get" th:action="@{/dispatcher}">
+        <label>Дата
+            <input type="date" name="date" th:value="${filter.date}">
+        </label>
+        <label>Статус
+            <select name="status">
+                <option value="">Все</option>
+                <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.title}"
+                        th:selected="${status == filter.status}"></option>
+            </select>
+        </label>
+        <label>Курьер
+            <select name="courierId">
+                <option value="">Все</option>
+                <option th:each="courier : ${allCouriers}" th:value="${courier.id}" th:text="${courier.name}"
+                        th:selected="${courier.id == filter.courierId}"></option>
+            </select>
+        </label>
+        <label class="check"><input type="checkbox" name="overdue" value="true" th:checked="${filter.overdue}"> Просроченные</label>
+        <label class="check"><input type="checkbox" name="withoutCode" value="true" th:checked="${filter.withoutCode}"> Вручены без кода</label>
+        <button class="primary">Показать</button>
+        <a th:href="@{/dispatcher}">Сбросить</a>
+    </form>
+
+    <p class="empty" th:if="${orders.empty}">Под эти условия заявок нет.</p>
+    <div class="table" th:unless="${orders.empty}">
+        <table>
+            <thead>
+            <tr><th>Номер</th><th>Статус</th><th>Доставка</th><th>Получатель и адрес</th><th>Клиент</th><th>Курьер</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="order : ${orders}">
+                <td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="${order.number}"></a></td>
+                <td>
+                    <span th:replace="~{parts :: status(${order.status})}"></span>
+                    <span class="badge late" th:if="${@orderClock.overdue(order)}">Просрочена</span>
+                    <span class="badge warn" th:if="${order.deliveredWithoutCode}">Без кода</span>
+                </td>
+                <td><span th:text="${@fmt.date(order.deliveryDate)}"></span> <span class="nowrap" th:text="${order.timeSlot.title}"></span></td>
+                <td><div th:text="${order.recipientName}"></div><div class="muted" th:text="${order.address}"></div></td>
+                <td th:text="${order.client.name}"></td>
+                <td>
+                    <span th:if="${order.courier}" th:text="${order.courier.name}"></span>
+                    <form class="inline" method="post" th:if="${order.status.name() == 'NEW'}"
+                          th:action="@{/dispatcher/orders/{id}/assign(id=${order.id})}">
+                        <input type="hidden" name="version" th:value="${order.version}">
+                        <input type="hidden" name="fromBoard" value="true">
+                        <select th:replace="~{parts :: courier(${couriers}, ${load}, ${order.deliveryDate}, null)}"></select>
+                        <button>Назначить</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="pages" th:if="${orders.totalPages > 1}">
+        <a th:if="${orders.hasPrevious()}" th:href="@{/dispatcher(date=${filter.date},status=${filter.status},courierId=${filter.courierId},overdue=${filter.overdue},withoutCode=${filter.withoutCode},page=${orders.number - 1})}">← Назад</a>
+        <span th:text="|${orders.number + 1} из ${orders.totalPages}|"></span>
+        <a th:if="${orders.hasNext()}" th:href="@{/dispatcher(date=${filter.date},status=${filter.status},courierId=${filter.courierId},overdue=${filter.overdue},withoutCode=${filter.withoutCode},page=${orders.number + 1})}">Вперёд →</a>
+    </nav>
+
+    <section class="panel">
+        <h2 th:text="|Загрузка курьеров на ${@fmt.date(loadDate)}|"></h2>
+        <p class="muted">Незавершённые заявки. Другую дату можно выбрать в фильтре.</p>
+        <div class="table flat">
+            <table>
+                <thead>
+                <tr><th>Курьер</th><th class="num" th:each="slot : ${slots}" th:text="${slot.title}"></th><th class="num">Всего</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="courier : ${couriers}">
+                    <td th:text="${courier.name}"></td>
+                    <td class="num" th:each="slot : ${slots}" th:text="${load.on(courier.id, loadDate, slot)}"></td>
+                    <td class="num"><strong th:text="${load.on(courier.id, loadDate)}"></strong></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

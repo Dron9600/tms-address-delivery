@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Отчёт', ~{::main})}">
+<body>
+<main th:with="total=${report.total()}">
+    <div class="head">
+        <h1>Отчёт</h1>
+        <a class="button" th:href="@{/report/csv(from=${report.from()},to=${report.to()})}">Скачать CSV</a>
+    </div>
+    <form class="filters" method="get" th:action="@{/report}">
+        <label>С <input type="date" name="from" th:value="${report.from()}" required></label>
+        <label>По <input type="date" name="to" th:value="${report.to()}" required></label>
+        <button class="primary">Показать</button>
+    </form>
+
+    <div class="counters">
+        <div><strong th:text="${total.delivered()}"></strong> вручено</div>
+        <div><strong th:text="${@fmt.percent(total.onTime(), total.delivered())}"></strong> вовремя</div>
+        <div><strong th:text="${@fmt.percent(total.firstAttempt(), total.delivered())}"></strong> с первой попытки</div>
+        <div><strong th:text="${total.failed()}"></strong> неудачных попыток</div>
+    </div>
+
+    <div class="columns">
+        <section class="panel">
+            <h2>По курьерам</h2>
+            <p class="empty" th:if="${report.couriers().isEmpty()}">За период попыток вручения не было.</p>
+            <div class="table flat" th:unless="${report.couriers().isEmpty()}">
+                <table>
+                    <thead>
+                    <tr><th>Курьер</th><th class="num">Вручено</th><th class="num">Вовремя</th><th class="num">С первой попытки</th><th class="num">Неудачных попыток</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="courier : ${report.couriers()}" th:with="own=${courier.totals()}">
+                        <td th:text="${courier.name()}"></td>
+                        <td class="num" th:text="${own.delivered()}"></td>
+                        <td class="num" th:text="|${own.onTime()} (${@fmt.percent(own.onTime(), own.delivered())})|"></td>
+                        <td class="num" th:text="|${own.firstAttempt()} (${@fmt.percent(own.firstAttempt(), own.delivered())})|"></td>
+                        <td class="num" th:text="${own.failed()}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>Причины невручения</h2>
+            <div class="table flat">
+                <table>
+                    <thead>
+                    <tr><th>Причина</th><th class="num">Попыток</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="reason : ${report.reasons()}">
+                        <td th:text="${reason.key.title}"></td>
+                        <td class="num" th:text="${reason.value}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <p class="muted">Вовремя = вручено до конца планового интервала. Попытки относятся к дню, когда они состоялись.</p>
+</main>
+</body>
+</html>

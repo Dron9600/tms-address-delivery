@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="status(status)" class="badge" th:classappend="${'s-' + status.name().toLowerCase()}"
+      th:text="${status.title}">Статус</span>
+
+<!-- Выбор курьера с его загрузкой на дату -->
+<select th:fragment="courier(couriers, load, date, current)" name="courierId" aria-label="Курьер" required>
+    <option value="">Курьер…</option>
+    <option th:each="courier : ${couriers}" th:unless="${current != null and current.id == courier.id}"
+            th:value="${courier.id}"
+            th:text="|${courier.name} (${load.on(courier.id, date)})|"></option>
+</select>
+</body>
+</html>

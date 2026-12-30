@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Вход', ~{::main})}">
+<body>
+<main class="narrow">
+    <h1>Адресная доставка</h1>
+    <p class="flash bad" role="alert" th:if="${param.error}">Неверный логин или пароль, либо учётная запись заблокирована.</p>
+    <p class="flash bad" role="alert" th:if="${param.blocked}">Учётная запись заблокирована или её роль изменилась. Войдите снова.</p>
+    <p class="flash ok" role="status" th:if="${param.logout}">Вы вышли.</p>
+    <form class="panel stack" th:action="@{/login}" method="post">
+        <label>Логин
+            <input name="username" autocomplete="username" autocapitalize="none" required autofocus>
+        </label>
+        <label>Пароль
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="primary">Войти</button>
+    </form>
+</main>
+</body>
+</html>

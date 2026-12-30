@@ -1,0 +1,10 @@
+# По умолчанию тесты сами поднимают PostgreSQL в Docker (Testcontainers).
+# Без Docker можно указать пустую базу: TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD. Её таблицы тесты очищают!
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:tc:postgresql:16-alpine:///tms}
+    username: ${TEST_DB_USER:tms}
+    password: ${TEST_DB_PASSWORD:tms}
+
+tms:
+  zone: Asia/Almaty

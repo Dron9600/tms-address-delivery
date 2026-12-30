@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Ошибка', ~{::main})}">
+<body>
+<main class="narrow">
+    <h1>Что-то пошло не так</h1>
+    <p>Действие не выполнено. Вернитесь на рабочий экран и повторите.</p>
+    <p><a th:href="@{/}">На рабочий экран</a></p>
+</main>
+</body>
+</html>
